@@ -6,7 +6,8 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "dev": "node --watch app.js"
+    "dev": "node --watch app.js",
+    "test": "node --check app.js && node --check ../web/app.js && python3 -m py_compile scripts/read_pairing_record.py"
   },
   "engines": {
     "node": ">=20"
