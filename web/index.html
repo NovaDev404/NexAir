@@ -1,12 +1,120 @@
 <!doctype html>
 <html lang="en-AU">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#071426">
-<title>NexAir · Pairing Inspector</title><link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>NexAir · Remote Pairing</title>
+<link rel="stylesheet" href="styles.css">
 </head>
-<body><main class="shell">
-<header class="topbar"><a class="brand" href="./"><span class="brand-mark">N</span><span>NexAir</span></a><span class="status"><i></i> Local inspector</span></header>
-<section class="hero"><p class="eyebrow">iOS 27 · REMOTE PAIRING</p><h1>Pairing record<br><span>inspector.</span></h1><p class="intro">Open an RPPairing plist from this device and inspect its structure locally. The file is never uploaded.</p></section>
-<section class="panel"><label class="dropzone" id="dropzone" for="pairingFile"><span class="upload-icon">↑</span><strong>Select pairing file</strong><span>Choose a RemotePairing plist / .mobiledevicepairing file</span><input id="pairingFile" type="file" accept=".plist,.mobiledevicepairing,.xml,.txt,application/xml"></label><div id="fileMeta" class="file-meta" hidden></div><div id="error" class="error" role="alert" hidden></div></section>
-<section id="result" class="panel result" hidden><div class="result-heading"><div><p class="eyebrow">PAIRING RECORD</p><h2 id="fileName">Pairing file</h2></div><button id="toggle" class="secondary" type="button">Show values</button></div><p class="notice">Pairing records contain sensitive credentials. Values are hidden by default. Do not share screenshots or copies publicly.</p><pre id="output" class="output"></pre><button id="clear" class="secondary clear" type="button">Clear file</button></section>
-<footer>NEXAIR <span>·</span> Pairing only. No sideloading.</footer></main><script src="app.js"></script></body></html>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">N</span><span>NexAir</span></a>
+    <span class="status"><i id="serviceDot"></i><span id="serviceStatus">Server not checked</span></span>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">APP-LESS · IOS 27 · REMOTEPAIRING</p>
+    <h1>Pair your device.<br><span>Through your VPN.</span></h1>
+    <p class="intro">Use the iPhone's built-in pairing flow. NexAir starts the host session, stores the resulting pairing record privately, and can test a server-initiated connection over your IKEv2 network.</p>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <div><p class="eyebrow">01 / SERVER</p><h2>Connect to NexAir</h2></div>
+      <span class="pill">Private API</span>
+    </div>
+    <div class="form-grid">
+      <label>Server URL<input id="apiBase" type="url" autocomplete="url" placeholder="https://nexair.example.com"></label>
+      <label>API token<input id="apiToken" type="password" autocomplete="off" placeholder="Paste the server token"></label>
+    </div>
+    <div class="action-row">
+      <button id="checkServer" class="secondary" type="button">Check server</button>
+      <span class="hint">The token stays in this browser tab's session storage.</span>
+    </div>
+    <p id="apiMessage" class="inline-message" role="status">Enter your server URL and API token to connect.</p>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <div><p class="eyebrow">02 / FIRST-TIME PAIRING</p><h2>Pair this iPhone</h2></div>
+      <span class="pill">iOS 27+</span>
+    </div>
+    <p class="panel-copy">Start a temporary RemotePairing host on the server. Your iPhone must approve the host from Settings. This is the one-time trust step; the iPhone initiates this first handshake.</p>
+    <div class="action-row">
+      <button id="startPairing" class="primary" type="button">Start pairing session</button>
+      <button id="cancelPairing" class="secondary" type="button" disabled>Cancel</button>
+    </div>
+    <div id="pairingStatus" class="session-status" role="status">No pairing session is running.</div>
+    <div id="pairingCodeWrap" class="code-wrap" hidden>
+      <span class="eyebrow">ENTER THIS CODE ON YOUR IPHONE</span>
+      <strong id="pairingCode" class="pairing-code">------</strong>
+    </div>
+    <div id="pairingSteps" class="steps" hidden>
+      <ol>
+        <li>Keep the iPhone connected to the NexAir IKEv2 VPN.</li>
+        <li>Enable Developer Mode, then open <strong>Settings → Developer → Paired Macs</strong>.</li>
+        <li>Find <strong>NexAir</strong> under Other Devices, tap it, and enter the six-digit code shown above.</li>
+        <li>Leave this page open while the server completes the pairing.</li>
+      </ol>
+      <p class="warning-note">The server must be able to advertise its Bonjour host service to the iPhone and receive the resulting TCP connection. mDNS forwarding across your IKEv2 setup still needs to be verified on the actual server.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <div><p class="eyebrow">03 / SERVER-INITIATED CONNECTION</p><h2>Connect to an already-paired iPhone</h2></div>
+      <span class="pill">VPN route</span>
+    </div>
+    <p class="panel-copy">After the first pairing record exists on this server, NexAir can initiate a RemotePairing connection to the iPhone's VPN address. The address must belong to the VPN subnet configured on the server.</p>
+    <form id="connectForm">
+      <div class="form-grid three">
+        <label>iPhone VPN IPv4<input id="vpnAddress" inputmode="decimal" placeholder="10.7.0.2" required></label>
+        <label>RemotePairing port<input id="vpnPort" type="number" min="1" max="65535" value="49152" required></label>
+        <label>Device UDID<input id="deviceUdid" autocomplete="off" placeholder="UDID from pairing" required></label>
+      </div>
+      <div class="action-row">
+        <button id="connectDevice" class="primary" type="submit">Connect from server</button>
+        <span class="hint">Uses the saved RPPairing record; it does not create a new one.</span>
+      </div>
+    </form>
+    <p id="connectMessage" class="inline-message" role="status">Not connected yet.</p>
+  </section>
+
+  <section id="serverRecord" class="panel result" hidden>
+    <div class="result-heading">
+      <div><p class="eyebrow">SAVED ON SERVER</p><h2>RPPairing record</h2></div>
+      <button id="toggleServerRecord" class="secondary" type="button">Reveal sensitive values</button>
+    </div>
+    <p class="notice">The record contains private pairing credentials. NexAir redacts key material by default. Revealing it sends the full record to this authenticated browser session. Do not share or publish it.</p>
+    <pre id="serverRecordOutput" class="output"></pre>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <div><p class="eyebrow">LOCAL TOOL</p><h2>Inspect a pairing plist</h2></div>
+      <span class="pill">On this device</span>
+    </div>
+    <p class="panel-copy">You can also open an XML pairing plist already saved on this device. The file is read locally and is not uploaded.</p>
+    <label class="dropzone" id="dropzone" for="pairingFile">
+      <span class="upload-icon">↑</span>
+      <strong>Select pairing file</strong>
+      <span>Choose an XML plist / .mobiledevicepairing file</span>
+      <input id="pairingFile" type="file" accept=".plist,.mobiledevicepairing,.xml,.txt,application/xml">
+    </label>
+    <div id="fileMeta" class="file-meta" hidden></div>
+    <div id="error" class="error" role="alert" hidden></div>
+    <div id="localResult" class="result local-result" hidden>
+      <div class="result-heading"><div><p class="eyebrow">LOCAL PAIRING RECORD</p><h2 id="fileName">Pairing file</h2></div><button id="toggleLocal" class="secondary" type="button">Show values</button></div>
+      <p class="notice">Values are hidden by default.</p>
+      <pre id="localOutput" class="output"></pre>
+      <button id="clearFile" class="secondary clear" type="button">Clear file</button>
+    </div>
+  </section>
+
+  <footer>NEXAIR <span>·</span> Pairing only. No sideloading.</footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
