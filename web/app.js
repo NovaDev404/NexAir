@@ -77,9 +77,9 @@ function renderSession(data) {
   pairingStatus.textContent = 'Session ' + data.id + ' · ' + data.status;
   cancelButton.disabled = data.status !== 'waiting';
   startButton.disabled = data.status === 'waiting';
-  pairingCodeWrap.hidden = !data.code;
+  pairingCodeWrap.hidden = !data.code || data.status !== 'waiting';
   pairingCode.textContent = data.code || '------';
-  pairingSteps.hidden = data.status !== 'waiting' && data.status !== 'paired';
+  pairingSteps.hidden = data.status !== 'waiting';
   if (data.device && data.device.udid) document.querySelector('#deviceUdid').value = data.device.udid;
   if (data.status === 'paired') {
     pairingStatus.textContent = 'Pairing complete. The RPPairing record is saved privately on the server.';
@@ -126,6 +126,8 @@ startButton.addEventListener('click', async () => {
   pairingCodeWrap.hidden = true;
   pairingSteps.hidden = true;
   serverRecord.hidden = true;
+  serverRecordRevealed = false;
+  toggleServerRecord.textContent = 'Reveal sensitive values';
   try {
     const data = await apiRequest('/api/pairing/start', { method: 'POST', body: '{}' });
     activeSessionId = data.sessionId;
