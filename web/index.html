@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#071426">
+<title>NexAir · Pairing Inspector</title><link rel="stylesheet" href="styles.css">
+</head>
+<body><main class="shell">
+<header class="topbar"><a class="brand" href="./"><span class="brand-mark">N</span><span>NexAir</span></a><span class="status"><i></i> Local inspector</span></header>
+<section class="hero"><p class="eyebrow">iOS 27 · REMOTE PAIRING</p><h1>Pairing record<br><span>inspector.</span></h1><p class="intro">Open an RPPairing plist from this device and inspect its structure locally. The file is never uploaded.</p></section>
+<section class="panel"><label class="dropzone" id="dropzone" for="pairingFile"><span class="upload-icon">↑</span><strong>Select pairing file</strong><span>Choose a RemotePairing plist / .mobiledevicepairing file</span><input id="pairingFile" type="file" accept=".plist,.mobiledevicepairing,.xml,.txt,application/xml"></label><div id="fileMeta" class="file-meta" hidden></div><div id="error" class="error" role="alert" hidden></div></section>
+<section id="result" class="panel result" hidden><div class="result-heading"><div><p class="eyebrow">PAIRING RECORD</p><h2 id="fileName">Pairing file</h2></div><button id="toggle" class="secondary" type="button">Show values</button></div><p class="notice">Pairing records contain sensitive credentials. Values are hidden by default. Do not share screenshots or copies publicly.</p><pre id="output" class="output"></pre><button id="clear" class="secondary clear" type="button">Clear file</button></section>
+<footer>NEXAIR <span>·</span> Pairing only. No sideloading.</footer></main><script src="app.js"></script></body></html>
