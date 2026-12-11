@@ -1,3 +1,4 @@
+require('dotenv').config();
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -68,10 +69,8 @@ app.disable('x-powered-by');
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || ALLOWED_ORIGINS.size === 0 || ALLOWED_ORIGINS.has(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error('Origin is not allowed by NexAir CORS policy.'));
+    if (!origin || ALLOWED_ORIGINS.has(origin)) return callback(null, true);
+    return callback(null, false);
   },
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Authorization', 'Content-Type']
